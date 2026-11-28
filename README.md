@@ -21,6 +21,8 @@ Open `saudi-airspace.Rproj` in RStudio and knit the files in order:
 
 You need the packages igraph, sf, geosphere and dplyr.
 
+The `html` folder has the knitted pages, which show the code with its results.
+
 ## Data
 
 * Airports and routes: <https://openflights.org/data.html> (2014)

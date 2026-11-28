@@ -1,0 +1,163 @@
+---
+title: "02 network"
+author: "Joseph Wilkes"
+output: html_document
+date: "2026-11-28"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+```{r, message=FALSE, warning=FALSE}
+## Degree, betweenness, closeness, shortest paths, giant component
+library(igraph)
+
+## Cleans & filters data
+library(dplyr)
+
+## Distance between two airports in kilometers
+library(geosphere)
+```
+
+## Load cleaned tables
+```{r}
+# Load from the .csv made in 01_load.Rmd
+nodes <- read.csv("output/nodes.csv", stringsAsFactors = FALSE)
+edges <- read.csv("output/edges.csv", stringsAsFactors = FALSE)
+
+dim(nodes)
+head(nodes)
+# 3257
+
+dim(edges)
+head(edges)
+# 18930
+```
+
+## Add airport locations to links
+```{r}
+## add lat/lon for airport a and airport b to each link
+edges <- edges %>%
+  left_join(select(nodes, a = iata, lat_a = lat, lon_a =lon), by = "a") %>%
+  left_join(select(nodes, b = iata, lat_b = lat, lon_b =lon), by = "b")
+
+dim(edges)
+head(edges)
+# 18930
+```
+
+## Distance of each link
+```{r}
+## add column km to links in table
+## shortest distance between two points over curve of earth
+edges$km <- distHaversine(cbind(edges$lon_a, edges$lat_a),
+                          cbind(edges$lon_b, edges$lat_b)) / 1000
+
+## shortest, longest, average, middle distance
+summary(edges$km)
+# Shortest: 2.826 km
+# Median: 1152.333 km
+# Mean: 1762.539 km
+# Longest: 13823.647 km
+
+## test link DOH to London
+edges %>% filter (a == "DOH", b == "LHR")
+# 5247.337 km
+```
+
+## Build network
+```{r}
+## Build network from tables
+g <- graph_from_data_frame(edges, directed = FALSE, vertices = nodes)
+
+## Print network summary
+g
+
+
+#count of airports
+vcount(g)
+# 3257
+
+#count of links
+ecount(g)
+# 18930
+```
+
+## Network connectivity
+```{r}
+## Break into components
+comp <- components(g)
+
+## How many pieces
+comp$no
+# 7 -- not very many
+
+## List by biggest
+sort(comp$csize, decreasing = TRUE)
+# - 3231, 10, 4, 4, 4, 2, 2 99% are all connected
+```
+
+## Degree
+```{r}
+## Count direct links for all airports
+deg <- degree(g)
+
+## Top 10 airports by number of links
+head(sort(deg, decreasing = TRUE), 10)
+
+## Look up test Doha
+deg["DOH"]
+
+## Average number of links per airport
+mean(deg)
+# 11.62419
+
+## Median of links per airport
+median(deg)
+# 3
+```
+
+## Shortest distance from Doha (test)
+```{r}
+## shotest route from Doha to all other airports
+dist_doh <- distances(g, v = "DOH", weights = E(g)$km)[1, ]
+
+## count airports Doha cant reach
+sum(is.infinite(dist_doh))
+# 26 not reachable
+
+## Reachable, and not Doha itself, keep only these
+reach <- dist_doh[is.finite(dist_doh) & dist_doh > 0]
+
+## How many airports
+length(reach)
+# 3230
+
+## Average shortest distance from Doha
+mean(reach)
+# 8791.874 km
+
+#Test
+round(dist_doh[c("LHR", "CAI", "JFK", "SYD")])
+```
+
+## Save links with distance
+```{r}
+## Save csv table w/ both coes, locations, and km
+write.csv(edges, "output/edges_km.csv", row.names = FALSE)
+
+list.files("output")
+```
+
+
+
+
+
+
+
+
+
+
+

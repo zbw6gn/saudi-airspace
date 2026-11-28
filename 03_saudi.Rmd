@@ -1,0 +1,348 @@
+---
+title: "03_Saudi"
+author: "Joseph Wilkes"
+date: "2026-11-28"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+```{r, message=FALSE, warning=FALSE}
+## Reads the borders file; finds which links cross a country
+library(sf)
+
+## Cleans & filters data
+library(dplyr)
+
+## Degree, betweenness, closeness, shortest paths, giant component
+library(igraph)
+
+## Distance between two points in kilometers
+library(geosphere)
+```
+
+## Load cleaned tables
+```{r}
+nodes <- read.csv("output/nodes.csv", stringsAsFactors = FALSE)
+edges <- read.csv("output/edges_km.csv", stringsAsFactors = FALSE)
+
+dim(nodes)
+# 3257
+
+dim(edges)
+# 18930
+```
+
+## Saudi border
+```{r}
+## reads map file
+world <- st_read("data/countries.geojson", quiet = TRUE)
+
+dim(world)
+#258 countries/territories
+
+names(world)
+
+## save ksa filter
+ksa <- world %>%
+  filter(name == "Saudi Arabia")
+
+## draw ksa
+plot(st_geometry(ksa))
+```
+
+## Saudi airports
+```{r}
+## add saudi to airport table
+nodes$saudi <- nodes$country == "Saudi Arabia"
+
+## count Saudi airports
+sum(nodes$saudi)
+# 26
+
+## turn airports into points on map 
+pts <- st_as_sf(nodes, coords = c("lon", "lat"), crs = 4326)
+
+## Count points test
+sum(st_intersects(pts, ksa, sparse = FALSE))
+# 26
+```
+
+## Links that land in Saudi
+```{r}
+## list of Saudi airport codes
+saudi_codes <- nodes$iata[nodes$saudi]
+
+## print
+saudi_codes
+
+## mark lines where either airport is Saudi
+edges$lands <- edges$a %in% saudi_codes | edges$b %in% saudi_codes
+
+## count links landing in Saudi
+sum(edges$lands)
+# 306
+
+
+## DOH links that land in Saudi (test)
+edges %>% filter(lands, a == "DOH" | b == "DOH")
+```
+
+## Draw links as lines
+```{r}
+## write each link as text: LINESTRING(lon lat, lon lat)
+wkt <- paste0("LINESTRING(", edges$lon_a, " ", edges$lat_a, ", ",
+              edges$lon_b, " ", edges$lat_b, ")")
+
+## print (test)
+wkt[1]
+
+## text to line
+lines <- st_as_sfc(wkt, crs = 4326)
+
+# count lines to match links
+length(lines)
+# 18930
+
+##draw, red
+plot(st_geometry(ksa))
+plot(lines[edges$lands], add = TRUE, col = "red")
+```
+
+## Mark links that fly over Saudi (Professor Du feedback on slide presentation)
+```{r}
+## check lines that pass through Saudi
+touches <- st_intersects(lines, ksa, sparse = FALSE)[, 1]
+
+## count link touching Saudi / Landing
+sum(touches)
+# 479
+
+## Mark links that fly over but not land
+edges$crosses <- touches & !edges$lands
+
+## count links only crossing Saudi
+sum(edges$crosses)
+# 173
+
+## DOH links crossing Saudi (test)
+edges %>% filter(crosses, a == "DOH" | b == "DOH") %>% nrow()
+# 45
+
+## draw Saudi, crossing links in blue
+plot(st_geometry(ksa))
+plot(lines[edges$crosses], add = TRUE, col = "blue")
+```
+
+## Distance flown inside Saudi
+```{r}
+## cut lines to just inside Saudi
+inside <- st_intersection(lines[edges$crosses], st_geometry(ksa))
+
+## Count
+length(inside)
+# 173
+
+## make new column, km flown inside Saudi
+edges$km_in <- 0
+
+## fill in distance for crossing links (m to k)
+edges$km_in[edges$crosses] <- as.numeric(st_length(inside)) / 1000
+
+## smallest, middle, average, largest
+summary(edges$km_in[edges$crosses])
+#smallest .3km .. ?
+# median 727.2763 km
+# mean 761.7055 km
+# largest 1662.5575 km
+
+## CAI to DOH (test)
+edges %>% filter(a == "CAI", b == "DOH")
+
+## drawn
+plot(st_geometry(ksa))
+plot(inside, add = TRUE, col = "green")
+```
+
+## Waypoints around Saudi
+```{r}
+## Note: I got really stuck here, didnt think through how to model
+## closure of Saudi on 04_closure
+##
+## Found a detour method from a journal:
+## Detour method based on Al-Malk, Maystadt and Zanardi (2025), who
+## measured the shortest path around closed airspace for flights from
+## Doha during the 2017 blockade (using the same OpenFlights data)
+##
+## https://sites.uclouvain.be/econ/DP/IRES/2022014.pdf
+## Al-Malk, A., Maystadt, J.-F., and Zanardi, M. (2022).
+## "The gravity of distance: evidence from a trade embargo."
+## LIDAM Discussion Paper IRES 2022/14, UCLouvain.
+
+## grow the Saudi shape outward by 50 km
+ring <- st_buffer(st_geometry(ksa), 50000)
+
+## stretch a boundary around it
+ring <- st_convex_hull(ring)
+
+## keep only the corners
+ring <- st_simplify(ring, dTolerance = 15000)
+
+## corner points as a table of lon and latye
+cones <- st_coordinates(ring)[, 1:2]
+
+## drop the last row (it repeats the first point)
+cones <- cones[-nrow(cones), ]
+
+## count waypoints
+nrow(cones)
+# 13
+
+## draw new boundary, Saudi, and waypoints in red
+plot(ring)
+plot(st_geometry(ksa), add = TRUE)
+points(cones, col = "red", pch = 19)
+```
+
+## Stops for detour paths
+```{r}
+## table of only links that cross Saudi
+cross <- edges %>%
+  filter(crosses)
+
+## airports at the ends of crossing links
+ends <- nodes %>%
+  filter(iata %in% c(cross$a, cross$b)) %>%
+  select(id = iata, lon, lat)
+
+## 13 waypoints from bedore as table, W1-W13
+wp <- data.frame(id = paste0("W", 1:13),
+                 lon = cones[, 1],
+                 lat = cones[, 2])
+
+#Stack airports and waypoint into one stops table
+stops <- bind_rows(ends, wp)
+
+## count crossing links
+nrow(cross)
+# 173
+
+## count airports on crossing links
+nrow(ends)
+# 89
+
+##count stops (89 airports, 13 waypoints)
+nrow(stops)
+# 102
+
+## show the last 3 stops (test)
+tail(stops, 3)
+```
+
+## Detour path legs
+```{r}
+## any stop to any waypoint (for every pair)
+legs <- expand.grid(from = stops$id, to = wp$id,
+                    stringsAsFactors = FALSE) %>%
+  filter(from != to)
+
+## count possible legs
+nrow(legs)
+# 1313
+
+## add the location of both ends of each leg
+legs <- legs %>%
+  left_join(select(stops, from = id, lon_f = lon, lat_f = lat), by = "from") %>%
+  left_join(select(stops, to = id, lon_t = lon, lat_t = lat), by = "to")
+
+## draw each leg as a line
+leg_wkt <- paste0("LINESTRING(", legs$lon_f, " ", legs$lat_f, ", ",
+                  legs$lon_t, " ", legs$lat_t, ")")
+leg_lines <- st_as_sfc(leg_wkt, crs = 4326)
+
+## mark legs that cut through Saudi
+legs$blocked <- st_intersects(leg_lines, ksa, sparse = FALSE)[, 1]
+
+## count blocked legs
+sum(legs$blocked)
+# 661
+
+## length of each leg in km
+legs$km <- distHaversine(cbind(legs$lon_f, legs$lat_f),
+                         cbind(legs$lon_t, legs$lat_t)) / 1000
+
+## keep only the open legs
+open_legs <- legs %>%
+  filter(!blocked)
+
+## trace each open leg as a curve over the Earth (50 points each)
+curves <- gcIntermediate(cbind(open_legs$lon_f, open_legs$lat_f),
+                         cbind(open_legs$lon_t, open_legs$lat_t),
+                         n = 50, addStartEnd = TRUE)
+
+## draw Saudi, the curved legs in blue, and waypoints in red
+plot(st_geometry(ksa))
+for (i in 1:length(curves)) lines(curves[[i]], col = rgb(0, 0, 1, 0.1))
+points(cones, col = "red", pch = 19)
+```
+
+## Distance flown around Saudi
+```{r}
+## build a small network: stops joined by the open legs
+g_legs <- graph_from_data_frame(open_legs, directed = FALSE, vertices = stops)
+
+## count stops and open legs
+vcount(g_legs)
+# 102
+ecount(g_legs)
+# 652
+
+## shortest distance around Saudi between every pair of airports
+d <- distances(g_legs, v = ends$id, to = ends$id, weights = E(g_legs)$km)
+
+## look up that distance for each crossing link
+cross$km_around <- d[cbind(cross$a, cross$b)]
+
+## new column: every link starts with its normal length
+edges$km_around <- edges$km
+
+## crossing links get the longer distance around
+edges$km_around[edges$crosses] <- cross$km_around
+
+## extra km added by the detour
+edges$extra <- edges$km_around - edges$km
+
+## count links that got longer
+sum(edges$extra > 0)
+# 173
+
+## smallest, median, average, largest
+summary(edges$extra[edges$crosses])
+# smallest .4964 km
+# median 94.4831 km
+# mean 199.1316 km
+# largest 1284.2562 km 
+
+## Doha's five biggest detours (test)
+edges %>%
+  filter(crosses, a == "DOH" | b == "DOH") %>%
+  select(a, b, km, km_around, extra) %>%
+  arrange(desc(extra)) %>%
+  head(5)
+```
+
+
+
+## Save tables
+```{r}
+write.csv(edges, "output/edges_saudi.csv", row.names = FALSE)
+write.csv(nodes, "output/nodes_saudi.csv", row.names = FALSE)
+
+list.files("output")
+```
+
+
+

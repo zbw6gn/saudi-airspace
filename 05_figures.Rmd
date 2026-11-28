@@ -1,0 +1,109 @@
+---
+title: "05_figures"
+author: "Joseph Wilkes"
+date: "2026-11-28"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+```{r, message=FALSE, warning=FALSE}
+## Cleans & filters data
+library(dplyr)
+
+## Reads country borders file
+library(sf)
+
+## Draws curved flight paths
+library(geosphere)
+```
+
+## Load result tables
+```{r}
+## load the tables saved in 04_closure
+all_air <- read.csv("output/all_air.csv", stringsAsFactors = FALSE)
+hubs <- read.csv("output/hubs.csv", stringsAsFactors = FALSE)
+doha <- read.csv("output/doha.csv", stringsAsFactors = FALSE)
+
+dim(all_air)
+# 3205
+
+dim(hubs)
+# 3231
+
+dim(doha)
+# 3204
+```
+
+## Gulf hubs: extra distance
+```{r}
+## six Gulf hubs most hurt first
+gulf <- all_air %>%
+  filter(iata %in% c("DOH", "BAH", "KWI", "AUH", "DXB", "MCT")) %>%
+  arrange(desc(extra))
+
+## bar chart of extra km for each hub
+barplot(gulf$extra, names.arg = gulf$city, col = "steelblue",
+        ylab = "Extra km on the average trip",
+        main = "Gulf hubs: extra distance after Saudi closure")
+```
+
+### Betweenness: gain and loss
+```{r}
+## five airports that gain the most and five that lose the most
+movers <- bind_rows(hubs %>% arrange(desc(change)) %>% head(5),
+                    hubs %>% arrange(change) %>% head(5)) %>%
+  arrange(change)
+
+## sideways bar chart, green for gain and red for loss
+par(mar = c(5, 7, 4, 2))
+barplot(movers$change, names.arg = movers$city, horiz = TRUE, las = 1,
+        col = ifelse(movers$change > 0, "seagreen", "firebrick"),
+        xlab = "Change in betweenness",
+        main = "Airports that gain and lose the most traffic")
+```
+
+## Map: Doha's links across Saudi
+```{r}
+## load links and the Saudi border
+edges <- read.csv("output/edges_saudi.csv", stringsAsFactors = FALSE)
+world <- st_read("data/countries.geojson", quiet = TRUE)
+ksa <- world %>% filter(name == "Saudi Arabia")
+
+## Doha links that are still open after closure, crossing ones last
+doh_links <- edges %>%
+  filter(a == "DOH" | b == "DOH", !lands) %>%
+  arrange(crosses)
+
+## count Doha links
+nrow(doh_links)
+# 112
+
+## count the ones that cross Saudi
+sum(doh_links$crosses)
+# 45
+
+## curved path for each of Doha's links
+curves <- gcIntermediate(cbind(doh_links$lon_a, doh_links$lat_a),
+                         cbind(doh_links$lon_b, doh_links$lat_b),
+                         n = 50, addStartEnd = TRUE)
+
+## draw the region, with Saudi Arabia shaded
+plot(st_geometry(world), xlim = c(0, 80), ylim = c(-5, 50), border = "grey70",
+     main = "45 of Doha's 112 routes cross Saudi Arabia")
+plot(st_geometry(ksa), col = "khaki", border = "grey40", add = TRUE)
+
+## draw each link, red if it crosses Saudi and blue if not
+for (i in 1:length(curves)) {
+  lines(curves[[i]], col = ifelse(doh_links$crosses[i], "red", "steelblue"))
+}
+
+## key for the colors
+legend("bottomleft", legend = c("crosses Saudi Arabia", "does not cross"),
+       col = c("red", "steelblue"), lwd = 2, bg = "white")
+```
+
+

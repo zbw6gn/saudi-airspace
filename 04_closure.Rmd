@@ -1,0 +1,204 @@
+---
+title: "04_closure"
+author: "Joseph Wilkes"
+date: "2026-11-28"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+```{r, message=FALSE, warning=FALSE}
+## Degree, betweenness, closeness, shortest paths, giant component
+library(igraph)
+
+## Cleans & filters data
+library(dplyr)
+```
+
+## Load saudi tables
+```{r}
+## load saved tables from 03_saudi
+nodes <- read.csv("output/nodes_saudi.csv", stringsAsFactors = FALSE)
+edges <- read.csv("output/edges_saudi.csv", stringsAsFactors = FALSE)
+
+dim(nodes)
+# 3257
+
+dim(edges)
+# 18930
+```
+
+## network pre closure:
+```{r}
+## build betowrk before closure, all aiport & links
+g_before <- graph_from_data_frame(edges, directed = FALSE, vertices = nodes)
+
+## count airport
+vcount(g_before)
+# 3257
+
+## count links
+ecount(g_before)
+#18930
+```
+# Closure of Saudi
+
+## Remove Saudi airports and landing links
+```{r}
+## keep airports that are not Saudi
+nodes_after <- nodes %>%
+  filter(!saudi)
+
+## keep links that do not land in Saudi
+edges_after <- edges %>%
+  filter(!lands)
+
+dim(nodes_after)
+# 3231
+
+dim(edges_after)
+# 18624
+```
+
+## Network after closure
+```{r}
+## build after closure network
+g_after <- graph_from_data_frame(edges_after, directed = FALSE,
+                                 vertices = nodes_after)
+
+## count airports
+vcount(g_after)
+# 3231
+
+## count links
+ecount(g_after)
+# 18624
+
+## count links that are longer than pre-closure
+sum(E(g_after)$km_around > E(g_after)$km)
+# 173
+```
+
+## Doha before and after
+```{r}
+## shortest trip from Doha to every airport, before Saudi closure
+doh_before <- distances(g_before, v = "DOH", weights = E(g_before)$km)[1, ]
+
+## shortest trip from Doha to every airport, after Saudi closure
+doh_after <- distances(g_after, v = "DOH", weights = E(g_after)$km_around)[1, ]
+
+## Table each airport with its before and after distance
+doha <- data.frame(iata = names(doh_after),
+                   before = doh_before[names(doh_after)],
+                   after = doh_after)
+
+## drop Doha itself and airports Doha could never reach
+doha <- doha %>%
+  filter(iata != "DOH", is.finite(before), is.finite(after)) %>%
+  mutate(extra = after - before,
+         pct = 100 * extra / before)
+
+## count airports compared
+nrow(doha)
+# 3204
+
+## average trip from Doha, before and after
+mean(doha$before)
+# 8853.572
+
+mean(doha$after)
+# 8937.496
+
+## count airports that became farther from Doha
+sum(doha$extra > 0.001)
+#1297
+
+## ten airports that became farthest from Doha
+doha %>%
+  arrange(desc(extra)) %>%
+  head(10)
+```
+
+## All airports before and after Saudi closure
+```{r}
+## keep only giant component after closure
+comp <- components(g_after)
+keep <- names(comp$membership)[comp$membership == which.max(comp$csize)]
+
+## count them
+length(keep)
+# 3205
+
+## shortest trip between every pair of airports, before Saudi closure and after
+d_before <- distances(g_before, v = keep, to = keep, weights = E(g_before)$km)
+d_after <- distances(g_after, v = keep, to = keep, weights = E(g_after)$km_around)
+
+## table each airport's average trip to all others, before Saudi closure and after
+all_air <- data.frame(iata = keep,
+                      before = rowMeans(d_before),
+                      after = rowMeans(d_after)) %>%
+  mutate(extra = after - before,
+         pct = 100 * extra / before) %>%
+  left_join(select(nodes, iata, city, country), by = "iata")
+
+## average trip across whole network, before Saudi closure and after
+mean(all_air$before)
+# 9938.806 km
+
+mean(all_air$after)
+# 9945.189 km
+
+## ten airports hurt most
+all_air %>%
+  arrange(desc(extra)) %>%
+  head(10)
+
+## Gulf hubs
+all_air %>%
+  filter(iata %in% c("DOH", "BAH", "KWI", "AUH", "DXB", "MCT")) %>%
+  arrange(desc(extra))
+```
+
+## Betweenness before and after Saudi closure
+```{r}
+## number of shortest trips that pass through each airport (betweenness)
+b_before <- betweenness(g_before, weights = E(g_before)$km)
+b_after <- betweenness(g_after, weights = E(g_after)$km_around)
+
+## table each airport's betweenness before and after Saudi closure
+hubs <- data.frame(iata = names(b_after),
+                   before = b_before[names(b_after)],
+                   after = b_after) %>%
+  mutate(change = after - before) %>%
+  left_join(select(nodes, iata, city, country), by = "iata")
+
+## ten airports that gain the most traffic
+hubs %>%
+  arrange(desc(change)) %>%
+  head(10)
+
+## ten airports that lose the most traffic
+hubs %>%
+  arrange(change) %>%
+  head(10)
+```
+
+## Save tables
+```{r}
+## save result tables
+write.csv(doha, "output/doha.csv", row.names = FALSE)
+write.csv(all_air, "output/all_air.csv", row.names = FALSE)
+write.csv(hubs, "output/hubs.csv", row.names = FALSE)
+
+list.files("output")
+```
+
+
+
+
+
+
+

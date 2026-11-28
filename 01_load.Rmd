@@ -1,0 +1,144 @@
+---
+title: "01_Load"
+author: "Joseph Wilkes"
+output: html_document
+date: "2026-11-28"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+```{r, message=FALSE, warning=FALSE}
+## igraph-Degree, betweenness, closeness, shortest paths, giant component
+library(igraph)
+
+## sf-Reads country borders file; finds which routes cross countries and by how far
+library(sf)
+
+## geosphere-Distance between two airports in kilometers
+library(geosphere)
+
+## dplyr-Cleans & filters data
+library(dplyr)
+
+list.files("data")
+```
+
+## Assumptions made while cleaning
+```{r}
+# Routes are two way and closures impact both directions
+# Only direct flights are links
+```
+
+## Read airports
+```{r}
+# Add header rows to data
+airports <- read.csv("data/airports.dat", header = FALSE,
+                     na.strings = "\\N", stringsAsFactors = FALSE)
+
+names(airports) <- c("id", "name", "city", "country", "iata", "icao",
+                     "lat", "lon", "alt", "tz_off", "dst", "tz",
+                     "type", "source")
+
+# count airports without 3-letter code
+sum(is.na(airports$iata))
+# 1626
+
+dim(airports)
+head(airports)
+# 7698
+```
+
+## Read routes
+```{r}
+# Add header rows to data
+routes <- read.csv("data/routes.dat", header = FALSE,
+                   na.strings = "\\N", stringsAsFactors = FALSE)
+
+names(routes) <- c("airline", "airline_id", "src", "src_id", "dst",
+                   "dst_id", "codeshare", "stops", "equipment")
+
+dim(routes)
+head(routes)
+```
+
+## Clean airports
+```{r}
+#drop the 1626 airports without 3 letter code
+airports <- airports %>%
+  filter(!is.na(iata))
+
+dim(airports)
+head(airports)
+# 6072
+```
+
+## Clean routes
+```{r}
+# keep only routes where both airports are in the airports table
+routes <- routes %>%
+  filter(src %in% airports$iata, dst %in% airports$iata)
+
+dim(routes)
+head(routes)
+# 66934
+
+# routes with a stop on the way
+sum(routes$stops > 0)
+# 11
+
+#  routes from an airport to itself
+sum(routes$src == routes$dst)
+# 1
+
+# drop 'em
+routes <- routes %>%
+  filter(stops == 0, src !=dst)
+
+dim(routes)
+# 66922
+```
+
+## List of links (edges)
+```{r}
+edges <- routes %>%
+  mutate(a = pmin(src, dst), b = pmax(src, dst)) %>%
+  distinct(a, b)
+
+dim(edges)
+head(edges)
+# 18930 (links in network)
+```
+
+## List of airports (nodes)
+```{r}
+# had to add airport = name for the 02_network to use 3 code instead of name
+nodes <- airports %>%
+  filter(iata %in% c(edges$a, edges$b)) %>%
+  select(iata, airport = name, city, country, lat, lon)
+
+dim(nodes)
+head(nodes)
+# 3257 airports (nodes)
+```
+
+## Save cleaned tables
+```{r}
+#makes csvs
+write.csv(nodes, "output/nodes.csv", row.names = FALSE)
+write.csv(edges, "output/edges.csv", row.names = FALSE)
+
+list.files("output")
+```
+
+
+
+
+
+
+
+
+
+

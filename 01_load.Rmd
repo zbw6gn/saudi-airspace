@@ -3,6 +3,7 @@ title: "01_Load"
 author: "Joseph Wilkes"
 output: html_document
 date: "2026-11-28"
+knit: (function(input, ...) rmarkdown::render(input, output_dir = "html"))
 ---
 
 ```{r setup, include=FALSE}

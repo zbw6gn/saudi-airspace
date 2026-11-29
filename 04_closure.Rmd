@@ -3,6 +3,7 @@ title: "04_closure"
 author: "Joseph Wilkes"
 date: "2026-11-28"
 output: html_document
+knit: (function(input, ...) rmarkdown::render(input, output_dir = "html"))
 ---
 
 ```{r setup, include=FALSE}
@@ -63,6 +64,30 @@ dim(edges_after)
 # 18624
 ```
 
+## Routes lost by airport
+```{r}
+## links that land in Saudi
+lost <- edges %>%
+  filter(lands)
+# 98
+
+## count lost links for each airport outside Saudi
+routes_lost <- data.frame(iata = c(lost$a, lost$b)) %>%
+  count(iata, name = "lost") %>%
+  left_join(select(nodes, iata, city, country, saudi), by = "iata") %>%
+  filter(!saudi) %>%
+  mutate(total = degree(g_before)[iata], pct = 100 * lost / total) %>%
+  select(-saudi) %>%
+  arrange(desc(lost))
+
+## count airports that lose a link
+nrow(routes_lost)
+
+## ten airports that lose the most links
+head(routes_lost, 10)
+```
+
+
 ## Network after closure
 ```{r}
 ## build after closure network
@@ -121,6 +146,29 @@ doha %>%
   arrange(desc(extra)) %>%
   head(10)
 ```
+
+## Airports closed vs airspace closed
+```{r}
+## shortest trip from Doha with only the airports closed (no detours)
+doh_air <- distances(g_after, v = "DOH", weights = E(g_after)$km)[1, doha$iata]
+
+## average trip from Doha (airports closed only)
+mean(doh_air)
+# 8856.123 km
+
+## extra km (airports closed only)
+mean(doh_air) - mean(doha$before)
+# 2.550264 km
+
+## extra km (airspace closed)
+mean(doha$after) - mean(doha$before)
+# 83.92343 km
+
+## count airports that became farther from Doha (airports closed only)
+sum(doh_air - doha$before > 0.001)
+# 196
+```
+
 
 ## All airports before and after Saudi closure
 ```{r}
@@ -192,6 +240,7 @@ hubs %>%
 write.csv(doha, "output/doha.csv", row.names = FALSE)
 write.csv(all_air, "output/all_air.csv", row.names = FALSE)
 write.csv(hubs, "output/hubs.csv", row.names = FALSE)
+write.csv(routes_lost, "output/routes_lost.csv", row.names = FALSE)
 
 list.files("output")
 ```

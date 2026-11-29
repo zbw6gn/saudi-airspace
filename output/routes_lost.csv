@@ -1,0 +1,99 @@
+"iata","lost","city","country","total","pct"
+"DXB",10,"Dubai","United Arab Emirates",187,5.3475935828877
+"SHJ",10,"Sharjah","United Arab Emirates",80,12.5
+"CAI",9,"Cairo","Egypt",81,11.1111111111111
+"IST",7,"Istanbul","Turkey",235,2.97872340425532
+"DOH",6,"Doha","Qatar",118,5.08474576271186
+"HBE",6,"Alexandria","Egypt",20,30
+"KWI",5,"Kuwait","Kuwait",58,8.62068965517241
+"ADE",4,"Aden","Yemen",18,22.2222222222222
+"AMM",4,"Amman","Jordan",57,7.01754385964912
+"AUH",4,"Abu Dhabi","United Arab Emirates",90,4.44444444444444
+"BAH",4,"Bahrain","Bahrain",41,9.75609756097561
+"BEY",4,"Beirut","Lebanon",45,8.88888888888889
+"ISB",4,"Islamabad","Pakistan",38,10.5263157894737
+"KHI",4,"Karachi","Pakistan",37,10.8108108108108
+"LHE",4,"Lahore","Pakistan",34,11.7647058823529
+"MCT",4,"Muscat","Oman",55,7.27272727272727
+"ADD",3,"Addis Ababa","Ethiopia",74,4.05405405405405
+"BLR",3,"Bangalore","India",41,7.31707317073171
+"BOM",3,"Mumbai","India",85,3.52941176470588
+"CCJ",3,"Calicut","India",18,16.6666666666667
+"CGK",3,"Jakarta","Indonesia",64,4.6875
+"CMB",3,"Colombo","Sri Lanka",41,7.31707317073171
+"DAC",3,"Dhaka","Bangladesh",34,8.82352941176471
+"DEL",3,"Delhi","India",98,3.06122448979592
+"DWC",3,"Dubai","United Arab Emirates",41,7.31707317073171
+"FRA",3,"Frankfurt","Germany",244,1.22950819672131
+"HTY",3,"Hatay","Turkey",8,37.5
+"HYD",3,"Hyderabad","India",32,9.375
+"KRT",3,"Khartoum","Sudan",23,13.0434782608696
+"KUL",3,"Kuala Lumpur","Malaysia",112,2.67857142857143
+"MAA",3,"Madras","India",39,7.69230769230769
+"MHD",3,"Mashhad","Iran",39,7.69230769230769
+"MNL",3,"Manila","Philippines",78,3.84615384615385
+"SAH",3,"Sanaa","Yemen",25,12
+"SAW",3,"Istanbul","Turkey",98,3.06122448979592
+"SKT",3,"Sialkot","Pakistan",9,33.3333333333333
+"TAI",3,"Taiz","Yemen",6,50
+"ALG",2,"Algier","Algeria",66,3.03030303030303
+"ATZ",2,"Asyut","Egypt",5,40
+"AWZ",2,"Ahwaz","Iran",14,14.2857142857143
+"AZD",2,"Yazd","Iran",5,40
+"CAN",2,"Guangzhou","China",148,1.35135135135135
+"CDG",2,"Paris","France",240,0.833333333333333
+"CMN",2,"Casablanca","Morocco",92,2.17391304347826
+"COK",2,"Kochi","India",22,9.09090909090909
+"FCO",2,"Rome","Italy",162,1.23456790123457
+"GBT",2,"Gorgan","Iran",5,40
+"GVA",2,"Geneva","Switzerland",101,1.98019801980198
+"HMB",2,"Sohag","Egypt",5,40
+"IAD",2,"Washington","United States",127,1.5748031496063
+"IFN",2,"Esfahan","Iran",15,13.3333333333333
+"JFK",2,"New York","United States",162,1.23456790123457
+"LHR",2,"London","United Kingdom",172,1.16279069767442
+"LKO",2,"Lucknow","India",9,22.2222222222222
+"LXR",2,"Luxor","Egypt",7,28.5714285714286
+"MUX",2,"Multan","Pakistan",8,25
+"MXP",2,"Milano","Italy",113,1.76991150442478
+"OMH",2,"Uromiyeh","Iran",3,66.6666666666667
+"ORN",2,"Oran","Algeria",23,8.69565217391304
+"PEW",2,"Peshawar","Pakistan",17,11.7647058823529
+"RAS",2,"Rasht","Iran",8,25
+"SIN",2,"Singapore","Singapore",125,1.6
+"SSH",2,"Sharm El Sheikh","Egypt",19,10.5263157894737
+"SYZ",2,"Shiraz","Iran",26,7.69230769230769
+"TBZ",2,"Tabriz","Iran",11,18.1818181818182
+"THR",2,"Teheran","Iran",37,5.40540540540541
+"TRV",2,"Trivandrum","India",17,11.7647058823529
+"TUN",2,"Tunis","Tunisia",60,3.33333333333333
+"ADA",1,"Adana","Turkey",10,10
+"AMS",1,"Amsterdam","Netherlands",248,0.403225806451613
+"ASM",1,"Asmara","Eritrea",9,11.1111111111111
+"ASW",1,"Aswan","Egypt",3,33.3333333333333
+"BEN",1,"Benghazi","Libya",11,9.09090909090909
+"BWN",1,"Bandar Seri Begawan","Brunei",14,7.14285714285714
+"CGP",1,"Chittagong","Bangladesh",11,9.09090909090909
+"ESB",1,"Ankara","Turkey",45,2.22222222222222
+"GXF",1,"Sayun Intl","Yemen",4,25
+"HKG",1,"Hong Kong","Hong Kong",133,0.75187969924812
+"HOD",1,"Hodeidah","Yemen",4,25
+"HRI",1,"Mattala","Sri Lanka",6,16.6666666666667
+"ICN",1,"Seoul","South Korea",132,0.757575757575758
+"IXE",1,"Mangalore","India",10,10
+"JIB",1,"Djibouti","Djibouti",13,7.69230769230769
+"JNB",1,"Johannesburg","South Africa",82,1.21951219512195
+"KAN",1,"Kano","Nigeria",8,12.5
+"LAX",1,"Los Angeles","United States",148,0.675675675675676
+"LGW",1,"London","United Kingdom",165,0.606060606060606
+"MAD",1,"Madrid","Spain",159,0.628930817610063
+"MAN",1,"Manchester","United Kingdom",148,0.675675675675676
+"MUC",1,"Munich","Germany",192,0.520833333333333
+"NBO",1,"Nairobi","Kenya",67,1.49253731343284
+"NDJ",1,"N'djamena","Chad",12,8.33333333333333
+"PZU",1,"Port Sudan","Sudan",4,25
+"RIY",1,"Mukalla","Yemen",9,11.1111111111111
+"SLL",1,"Salalah","Oman",6,16.6666666666667
+"SUB",1,"Surabaya","Indonesia",26,3.84615384615385
+"TIP",1,"Tripoli","Libya",24,4.16666666666667
+"YYZ",1,"Toronto","Canada",147,0.680272108843537

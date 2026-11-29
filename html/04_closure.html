@@ -414,6 +414,39 @@ dim(edges_after)</code></pre>
 <pre><code>## [1] 18624    12</code></pre>
 <pre class="r"><code># 18624</code></pre>
 </div>
+<div id="routes-lost-by-airport" class="section level2">
+<h2>Routes lost by airport</h2>
+<pre class="r"><code>## links that land in Saudi
+lost &lt;- edges %&gt;%
+  filter(lands)
+# 98
+
+## count lost links for each airport outside Saudi
+routes_lost &lt;- data.frame(iata = c(lost$a, lost$b)) %&gt;%
+  count(iata, name = &quot;lost&quot;) %&gt;%
+  left_join(select(nodes, iata, city, country, saudi), by = &quot;iata&quot;) %&gt;%
+  filter(!saudi) %&gt;%
+  mutate(total = degree(g_before)[iata], pct = 100 * lost / total) %&gt;%
+  select(-saudi) %&gt;%
+  arrange(desc(lost))
+
+## count airports that lose a link
+nrow(routes_lost)</code></pre>
+<pre><code>## [1] 98</code></pre>
+<pre class="r"><code>## ten airports that lose the most links
+head(routes_lost, 10)</code></pre>
+<pre><code>##    iata lost       city              country total       pct
+## 1   DXB   10      Dubai United Arab Emirates   187  5.347594
+## 2   SHJ   10    Sharjah United Arab Emirates    80 12.500000
+## 3   CAI    9      Cairo                Egypt    81 11.111111
+## 4   IST    7   Istanbul               Turkey   235  2.978723
+## 5   DOH    6       Doha                Qatar   118  5.084746
+## 6   HBE    6 Alexandria                Egypt    20 30.000000
+## 7   KWI    5     Kuwait               Kuwait    58  8.620690
+## 8   ADE    4       Aden                Yemen    18 22.222222
+## 9   AMM    4      Amman               Jordan    57  7.017544
+## 10  AUH    4  Abu Dhabi United Arab Emirates    90  4.444444</code></pre>
+</div>
 <div id="network-after-closure" class="section level2">
 <h2>Network after closure</h2>
 <pre class="r"><code>## build after closure network
@@ -488,6 +521,31 @@ doha %&gt;%
 ## ELF  ELF 3066.316 4196.024 1129.708 36.84251
 ## UYL  UYL 3167.771 4297.479 1129.708 35.66254
 ## KRT  KRT 2257.270 3386.978 1129.708 50.04752</code></pre>
+</div>
+<div id="airports-closed-vs-airspace-closed" class="section level2">
+<h2>Airports closed vs airspace closed</h2>
+<pre class="r"><code>## shortest trip from Doha with only the airports closed (no detours)
+doh_air &lt;- distances(g_after, v = &quot;DOH&quot;, weights = E(g_after)$km)[1, doha$iata]
+
+## average trip from Doha (airports closed only)
+mean(doh_air)</code></pre>
+<pre><code>## [1] 8856.123</code></pre>
+<pre class="r"><code># 8856.123 km
+
+## extra km (airports closed only)
+mean(doh_air) - mean(doha$before)</code></pre>
+<pre><code>## [1] 2.550264</code></pre>
+<pre class="r"><code># 2.550264 km
+
+## extra km (airspace closed)
+mean(doha$after) - mean(doha$before)</code></pre>
+<pre><code>## [1] 83.92343</code></pre>
+<pre class="r"><code># 83.92343 km
+
+## count airports that became farther from Doha (airports closed only)
+sum(doh_air - doha$before &gt; 0.001)</code></pre>
+<pre><code>## [1] 196</code></pre>
+<pre class="r"><code># 196</code></pre>
 </div>
 <div id="all-airports-before-and-after-saudi-closure" class="section level2">
 <h2>All airports before and after Saudi closure</h2>
@@ -598,10 +656,12 @@ hubs %&gt;%
 write.csv(doha, &quot;output/doha.csv&quot;, row.names = FALSE)
 write.csv(all_air, &quot;output/all_air.csv&quot;, row.names = FALSE)
 write.csv(hubs, &quot;output/hubs.csv&quot;, row.names = FALSE)
+write.csv(routes_lost, &quot;output/routes_lost.csv&quot;, row.names = FALSE)
 
 list.files(&quot;output&quot;)</code></pre>
 <pre><code>## [1] &quot;all_air.csv&quot;     &quot;doha.csv&quot;        &quot;edges.csv&quot;       &quot;edges_km.csv&quot;   
-## [5] &quot;edges_saudi.csv&quot; &quot;hubs.csv&quot;        &quot;nodes.csv&quot;       &quot;nodes_saudi.csv&quot;</code></pre>
+## [5] &quot;edges_saudi.csv&quot; &quot;hubs.csv&quot;        &quot;nodes.csv&quot;       &quot;nodes_saudi.csv&quot;
+## [9] &quot;routes_lost.csv&quot;</code></pre>
 </div>
 </div>
 

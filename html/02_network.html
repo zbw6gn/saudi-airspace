@@ -453,11 +453,11 @@ g &lt;- graph_from_data_frame(edges, directed = FALSE, vertices = nodes)
 
 ## Print network summary
 g</code></pre>
-<pre><code>## IGRAPH 2ea1122 UN-- 3257 18930 -- 
+<pre><code>## IGRAPH e17bbbf UN-- 3257 18930 -- 
 ## + attr: name (v/c), airport (v/c), city (v/c), country (v/c), lat
 ## | (v/n), lon (v/n), lat_a (e/n), lon_a (e/n), lat_b (e/n), lon_b (e/n),
 ## | km (e/n)
-## + edges from 2ea1122 (vertex names):
+## + edges from e17bbbf (vertex names):
 ##  [1] AER--KZN ASF--KZN MRV--ASF CEK--KZN CEK--OVB KZN--DME DME--NBC DME--TGK
 ##  [9] DME--UUA KGD--EGO KZN--EGO GYD--NBC LED--KZN SVX--KZN LED--NBC LED--UUA
 ## [17] SVX--NBC NJC--SVX NJC--UUA SVX--NUX SVX--OVB BTK--IKT BTK--OVB HTA--IKT
@@ -548,7 +548,8 @@ write.csv(edges, &quot;output/edges_km.csv&quot;, row.names = FALSE)
 
 list.files(&quot;output&quot;)</code></pre>
 <pre><code>## [1] &quot;all_air.csv&quot;     &quot;doha.csv&quot;        &quot;edges.csv&quot;       &quot;edges_km.csv&quot;   
-## [5] &quot;edges_saudi.csv&quot; &quot;hubs.csv&quot;        &quot;nodes.csv&quot;       &quot;nodes_saudi.csv&quot;</code></pre>
+## [5] &quot;edges_saudi.csv&quot; &quot;hubs.csv&quot;        &quot;nodes.csv&quot;       &quot;nodes_saudi.csv&quot;
+## [9] &quot;routes_lost.csv&quot;</code></pre>
 </div>
 
 

@@ -2,7 +2,7 @@
 
 ## About the repository
 
-This is our final project for SYS 6582 at UVA, Fall 2026.
+Final project for SYS 6582 at UVA, Fall 2026.
 By Joseph Wilkes and Chris Tomley.
 
 ## About the project
